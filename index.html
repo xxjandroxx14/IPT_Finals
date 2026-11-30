@@ -44,19 +44,21 @@
       </div>
     </div>
 
-    <!-- STEP 3: choose ticket class -->
+    <!-- STEP 3: review seat price and choose student discount -->
     <div id="step3">
       <div class="card" id="info3"></div>
-      <h2>Choose your tickets</h2>
+      <h2>Ticket price</h2>
       <table>
         <thead>
-          <tr><th>Item</th><th>Price</th><th>Choose</th></tr>
+          <tr><th>Seat type</th><th>Price</th></tr>
         </thead>
-        <tbody id="ticketList"></tbody>
+        <tbody>
+          <tr><td id="ticketType"></td><td id="ticketPrice"></td></tr>
+        </tbody>
       </table>
+      <label class="student-option"><input type="checkbox" id="studentId"> I have a student ID (20% off)</label>
       <div class="totals">
-        <p>Subtotal <span id="subtotal"></span></p>
-        <p>Booking fee <span id="fee"></span></p>
+        <p>Student discount <span id="discount">−₱0.00</span></p>
         <p class="big">Total <span id="total3"></span></p>
       </div>
       <div class="buttons">
@@ -70,10 +72,10 @@
       <h2>Summary and details</h2>
       <div class="card" id="info4"></div>
 
-      <!-- order: ticket, fee and total -->
+      <!-- order: ticket price, student discount and total -->
       <div class="card">
         <div class="order-line"><span>1x <span id="orderClass"></span></span><span id="orderPrice"></span></div>
-        <div class="order-line"><span>Booking fee</span><span id="orderFee"></span></div>
+        <div class="order-line"><span>Student discount</span><span id="orderDiscount"></span></div>
         <div class="order-line"><b>Total</b><b id="orderTotal"></b></div>
       </div>
 
@@ -161,14 +163,6 @@
 
   <template id="seatTemplate">
     <button class="seat"></button>
-  </template>
-
-  <template id="ticketTemplate">
-    <tr>
-      <td class="typeText"></td>
-      <td><span class="priceText"></span><br><span class="small">plus booking fee of <span class="feeText"></span></span></td>
-      <td><input type="radio" name="ticket"></td>
-    </tr>
   </template>
 
   <template id="bookingTemplate">

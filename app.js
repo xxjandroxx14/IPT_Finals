@@ -1,193 +1,153 @@
-// ----- change the movies, times, seats and prices here -----
-var movies = [
+// Bawat movie may sariling screening, kaya hiwalay din yung seats nila.
+var screenings = [
   {
-    title: "GTA 6",
-    rating: "R-18",
-    cinema: "Cinema 1",
-    poster: "GTA6.jpg",
-    times: ["1:00 PM", "3:45 PM", "6:25 PM", "9:00 PM"]
+  title: "GTA 6",
+  rating: "R-18",
+  cinema: "Cinema 1",
+  poster: "GTA6.jpg",
+  time: "6:25 PM"
   },
   {
     title: "Red Dead Redemption II",
     rating: "R-18",
     cinema: "Cinema 2",
     poster: "RedDeadRedemptionII.jpg",
-    times: ["12:30 PM", "5:00 PM", "8:15 PM"]
+    time: "8:15 PM"
   }
 ];
-var rows = ["A", "B", "C", "D", "E", "F", "G", "H"];
-var seatsPerRow = 10;
-var rates = { Regular: 280, Student: 230, VIP: 450 };
-var bookingFee = 25;
 
-// all the bookings are saved in this list
+
+var rows = ["A", "B", "C", "D", "E"];
+var seatsPerRow = 8;
+var prices = { Premium: 450, Regular: 280 };
+var studentDiscount = 0.20;
 var bookings = [];
-
-// what the person chose so far
-var chosenMovie = 0;
-var chosenTime = "";
 var chosenSeat = "";
-var chosenClass = "Regular";
+var studentRate = false;
+var chosenScreening = 0;
 
-
-// ----- small helper functions -----
-function get(id) {
-  return document.getElementById(id);
+// Kinukuha lang natin yung HTML element gamit yung id niya.
+function get(id) { return document.getElementById(id); }
+// Format lang ng price para maging ₱450.00 yung itsura.
+function money(n) { return "₱" + n.toFixed(2); }
+// Kinokopya yung template para magamit natin sa page.
+function copyTemplate(id) { return get(id).content.firstElementChild.cloneNode(true); }
+// Pinapalitan yung text sa class na pinili natin.
+function setText(box, className, text) { box.querySelector("." + className).textContent = text; }
+// Dito natin nilalagay kung anong gagawin kapag na-click yung button.
+function onClick(button, action, a) {
+  // Ito na mismo yung action na tatakbo pag na-click na.
+  button.onclick = function () { action(a); };
 }
-
-function money(n) {
-  return "\u20B1" + n.toFixed(2);
-}
-
-// copy one of the <template> parts from index.html
-function copyTemplate(id) {
-  return get(id).content.firstElementChild.cloneNode(true);
-}
-
-// put text inside the part with the given class
-function setText(box, className, text) {
-  box.querySelector("." + className).textContent = text;
-}
-
-// make a button run a function with its own values
-function onClick(button, action, a, b) {
-  button.onclick = function () {
-    action(a, b);
-  };
-}
-
-// show a message, kind is "error" or "success"
+// Kinukuha yung screening na pinili ng user para yun ang ipakita natin.
+function currentScreening() { return screenings[chosenScreening]; }
+// Nagpapakita ng message, tulad ng error o successful na booking.
 function setMessage(id, text, kind) {
   get(id).textContent = text;
   get(id).className = kind;
 }
-
-// the showing is the movie + the time, for example "GTA 6 6:25 PM"
-function getShowing() {
-  return movies[chosenMovie].title + " " + chosenTime;
-}
-
-// a seat is taken if there is already a booking
-// with the same showing and the same seat
-function isTaken(showing, seat) {
+// A at B yung Premium seats; Regular naman yung rows C hanggang E.
+function seatClass(seat) { return seat.charAt(0) === "A" || seat.charAt(0) === "B" ? "Premium" : "Regular"; }
+// Kinukuha yung base price ng seat bago natin i-apply yung discount.
+function basePrice() { return prices[seatClass(chosenSeat)]; }
+// Kung may student ID, ibabawas dito yung 20% discount.
+function totalPrice() { return basePrice() * (studentRate ? 1 - studentDiscount : 1); }
+// Chine-check kung booked na yung seat para sa movie na ito.
+function isTaken(seat) {
   for (var i = 0; i < bookings.length; i++) {
-    if (bookings[i].showing === showing && bookings[i].seat === seat) {
-      return true;
-    }
+    if (bookings[i].screening === chosenScreening && bookings[i].seat === seat) return true;
   }
   return false;
 }
 
-
-// ----- steps -----
+// Pinapalit yung screen depende kung nasaan na yung user sa booking.
 function showStep(n) {
-  for (var i = 1; i <= 4; i++) {
-    get("step" + i).style.display = (i === n) ? "block" : "none";
-  }
-  if (n === 1) { drawMovies(); }
-  if (n === 2) { drawSeats(); }
-  if (n === 3) { drawTickets(); }
-  if (n === 4) { drawSummary(); }
+  for (var i = 1; i <= 4; i++) get("step" + i).style.display = i === n ? "block" : "none";
+  if (n === 1) drawMovies();
+  if (n === 2) drawSeats();
+  if (n === 3) drawTickets();
+  if (n === 4) drawSummary();
   updateInfo();
   window.scrollTo(0, 0);
 }
 
-// the box with the movie details on top of steps 2, 3 and 4
+// Ina-update yung movie, time, at seat details sa taas ng bawat step.
 function updateInfo() {
-  var movie = movies[chosenMovie];
   var ids = ["info2", "info3", "info4"];
-
   for (var i = 0; i < ids.length; i++) {
     var box = get(ids[i]);
+    if (!box) continue;
     var info = copyTemplate("infoTemplate");
     var thumb = info.querySelector(".thumb");
-    thumb.src = movie.poster;
-    thumb.alt = movie.title + " poster";
-    setText(info, "movieTitle", movie.title);
-    setText(info, "movieRating", movie.rating);
-    setText(info, "cinemaText", movie.cinema);
-    setText(info, "timeText", chosenTime === "" ? "-" : chosenTime);
-    setText(info, "seatText", chosenSeat === "" ? "-" : chosenSeat);
+    var screening = currentScreening();
+    thumb.src = screening.poster;
+    thumb.alt = screening.title + " poster";
+    setText(info, "movieTitle", screening.title);
+    setText(info, "movieRating", screening.rating);
+    setText(info, "cinemaText", screening.cinema);
+    setText(info, "timeText", screening.time);
+    setText(info, "seatText", chosenSeat || "-");
     box.textContent = "";
     box.appendChild(info);
   }
 }
 
-
-// ----- step 1 -----
+// Ginagawa at ipinapakita yung card at showtime ng bawat movie.
 function drawMovies() {
   get("movieList").textContent = "";
-
-  for (var m = 0; m < movies.length; m++) {
-    var movie = movies[m];
+  for (var i = 0; i < screenings.length; i++) {
+    var screening = screenings[i];
     var card = copyTemplate("movieTemplate");
     var poster = card.querySelector(".poster-img");
-    poster.src = movie.poster;
-    poster.alt = movie.title + " poster";
-    setText(card, "movieTitle", movie.title);
-    setText(card, "movieRating", movie.rating);
-    setText(card, "cinemaText", "Today, " + movie.cinema);
-
-    for (var t = 0; t < movie.times.length; t++) {
-      var button = copyTemplate("timeTemplate");
-      setText(button, "timeText", movie.times[t]);
-      setText(button, "cinemaText", movie.cinema);
-      onClick(button, pickTime, m, t);
-      card.querySelector(".times").appendChild(button);
-    }
-
+    poster.src = screening.poster;
+    poster.alt = screening.title + " poster";
+    setText(card, "movieTitle", screening.title);
+    setText(card, "movieRating", screening.rating);
+    setText(card, "cinemaText", screening.cinema);
+    var button = copyTemplate("timeTemplate");
+    setText(button, "timeText", screening.time);
+    setText(button, "cinemaText", screening.cinema);
+    // Pag pinili yung showtime na ’to, i-set yung movie bago pumunta sa seat map.
+    onClick(button, function (index) {
+      chosenScreening = index;
+      chosenSeat = "";
+      studentRate = false;
+      showStep(2);
+    }, i);
+    card.querySelector(".times").appendChild(button);
     get("movieList").appendChild(card);
   }
 }
 
-function pickTime(m, t) {
-  chosenMovie = m;
-  chosenTime = movies[m].times[t];
-  chosenSeat = "";
-  setMessage("seatMessage", "", "");
-  showStep(2);
-}
-
-
-// ----- step 2 -----
+// Binubuo yung 40 seats, tapos minamarkahan kung alin yung taken na.
 function drawSeats() {
-  get("screenName").textContent = movies[chosenMovie].cinema;
+  var screening = currentScreening();
+  get("screenName").textContent = screening.cinema;
   get("seatMap").textContent = "";
-
   for (var r = 0; r < rows.length; r++) {
     var rowBox = copyTemplate("rowTemplate");
     setText(rowBox, "row-label", rows[r]);
-
     for (var s = 1; s <= seatsPerRow; s++) {
       var id = rows[r] + s;
       var seat = copyTemplate("seatTemplate");
-      var taken = isTaken(getShowing(), id);
-
-      if (taken) {
-        seat.classList.add("taken");
-      } else if (id === chosenSeat) {
-        seat.classList.add("picked");
-      }
-      if (s === 5) {
-        seat.classList.add("aisle");
-      }
-
-      // screen readers: say which seat this is and whether it is free
-      seat.setAttribute("aria-label", "Seat " + id + (taken ? ", unavailable" : ""));
-      seat.title = id;
-
+      var taken = isTaken(id);
+      seat.textContent = id;
+      if (taken) seat.classList.add("taken");
+      else if (id === chosenSeat) seat.classList.add("picked");
+      seat.disabled = taken;
+      seat.setAttribute("aria-label", "Seat " + id + ", " + seatClass(id) + (taken ? ", unavailable" : ", available"));
+      seat.title = id + " · " + seatClass(id) + " · " + money(prices[seatClass(id)]);
       onClick(seat, pickSeat, id);
       rowBox.appendChild(seat);
     }
-
     get("seatMap").appendChild(rowBox);
   }
 }
 
+// Sine-save yung napiling seat basta available pa siya.
 function pickSeat(id) {
-  // refuse the booking if the seat is already taken
-  if (isTaken(getShowing(), id)) {
-    setMessage("seatMessage", "Seat " + id + " is already booked for " + getShowing() + ". Choose another seat.", "error");
+  if (isTaken(id)) {
+    setMessage("seatMessage", "Seat " + id + " is already booked. Choose another seat.", "error");
     return;
   }
   chosenSeat = id;
@@ -196,146 +156,131 @@ function pickSeat(id) {
   updateInfo();
 }
 
+// Chine-check muna kung may napiling seat bago magpatuloy sa price.
 function goTickets() {
-  if (chosenSeat === "") {
+  if (!chosenSeat) {
     setMessage("seatMessage", "Please choose a seat first.", "error");
     return;
   }
   showStep(3);
 }
 
-
-// ----- step 3 -----
-function pickClass(type) {
-  chosenClass = type;
-  drawTickets();
-}
-
+// Ipinapakita kung Premium o Regular yung seat at yung price niya.
 function drawTickets() {
-  get("ticketList").textContent = "";
-
-  for (var type in rates) {
-    var row = copyTemplate("ticketTemplate");
-    setText(row, "typeText", type);
-    setText(row, "priceText", money(rates[type]));
-    setText(row, "feeText", money(bookingFee));
-
-    var radio = row.querySelector("input");
-    radio.checked = (type === chosenClass);
-    radio.setAttribute("aria-label", type + " ticket");
-    onClick(radio, pickClass, type);
-
-    get("ticketList").appendChild(row);
-  }
-
-  get("subtotal").textContent = money(rates[chosenClass]);
-  get("fee").textContent = money(bookingFee);
-  get("total3").textContent = money(rates[chosenClass] + bookingFee);
+  var type = chosenSeat ? seatClass(chosenSeat) : "Regular";
+  get("ticketType").textContent = type;
+  get("ticketPrice").textContent = money(chosenSeat ? prices[type] : 0);
+  get("studentId").checked = studentRate;
+  updateTotals();
 }
 
+// Recompute natin yung discount at total tuwing may pagbabago.
+function updateTotals() {
+  var price = chosenSeat ? basePrice() : 0;
+  var discount = studentRate ? price * studentDiscount : 0;
+  get("ticketType").textContent = chosenSeat ? seatClass(chosenSeat) : "-";
+  get("ticketPrice").textContent = money(price);
+  get("discount").textContent = "−" + money(discount);
+  get("total3").textContent = money(price - discount);
+}
 
-// ----- step 4 -----
+// Kinukuha kung naka-check yung student ID, tapos update yung total.
+function setStudentRate() {
+  studentRate = get("studentId").checked;
+  updateTotals();
+}
+
+// Ipinapakita yung final price breakdown bago i-confirm yung booking.
 function drawSummary() {
-  get("orderClass").textContent = chosenClass;
-  get("orderPrice").textContent = money(rates[chosenClass]);
-  get("orderFee").textContent = money(bookingFee);
-  get("orderTotal").textContent = money(rates[chosenClass] + bookingFee);
+  var type = chosenSeat ? seatClass(chosenSeat) : "-";
+  var price = chosenSeat ? prices[type] : 0;
+  var discount = studentRate ? price * studentDiscount : 0;
+  get("orderClass").textContent = type + (studentRate ? " (student rate)" : "");
+  get("orderPrice").textContent = money(price);
+  get("orderDiscount").textContent = "−" + money(discount);
+  get("orderTotal").textContent = money(price - discount);
 }
 
+// Vine-validate yung details, tapos sine-save yung booking pag okay na.
 function confirmBooking() {
   var first = get("firstName").value.trim();
   var last = get("lastName").value.trim();
   var email = get("email").value.trim();
   var mobile = get("mobile").value.trim();
-
-  if (first === "" || last === "") {
+  if (!chosenSeat) {
+    setMessage("detailsMessage", "Please go back and choose a seat.", "error");
+    return;
+  }
+  if (!first || !last) {
     setMessage("detailsMessage", "Please enter your first and last name.", "error");
     return;
   }
-  // something@something.something, no spaces
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     setMessage("detailsMessage", "Please enter a valid email address.", "error");
     return;
   }
-  // digits, spaces, dashes, + and brackets; at least 7 digits
   if (!/^[0-9+()\-\s]+$/.test(mobile) || mobile.replace(/\D/g, "").length < 7) {
     setMessage("detailsMessage", "Please enter a valid mobile number.", "error");
     return;
   }
-
-  // check again before saving
-  if (isTaken(getShowing(), chosenSeat)) {
-    setMessage("detailsMessage", "Seat " + chosenSeat + " is already booked for " + getShowing() + ". Go back and choose another seat.", "error");
+  if (isTaken(chosenSeat)) {
+    setMessage("detailsMessage", "Seat " + chosenSeat + " was just booked. Go back and choose another seat.", "error");
     return;
   }
-
   bookings.push({
     name: first + " " + last,
-    movie: movies[chosenMovie].title,
-    time: chosenTime,
-    showing: getShowing(),
+    screening: chosenScreening,
+    movie: currentScreening().title,
+    time: currentScreening().time,
     seat: chosenSeat,
-    type: chosenClass,
-    price: rates[chosenClass] + bookingFee
+    type: seatClass(chosenSeat),
+    student: studentRate,
+    price: totalPrice()
   });
-
-  setMessage("bookingMessage", "Booked seat " + chosenSeat + " for " + first + " " + last + " at " + getShowing() + ".", "success");
+  setMessage("bookingMessage", "Booked seat " + chosenSeat + " for " + first + " " + last + ".", "success");
   setMessage("detailsMessage", "", "");
-  get("firstName").value = "";
-  get("lastName").value = "";
-  get("email").value = "";
-  get("mobile").value = "";
+  // Clear muna yung form para ready na ulit sa next booking.
+  ["firstName", "lastName", "email", "mobile"].forEach(function (id) { get(id).value = ""; });
   chosenSeat = "";
-  chosenClass = "Regular";
-
+  studentRate = false;
   showStep(1);
   drawBookings();
   get("bookings").scrollIntoView();
 }
 
-
-// ----- bookings list -----
+// Ipinapakita lahat ng bookings, ilan sila, at magkano yung total sales.
 function drawBookings() {
   get("bookingList").textContent = "";
   var total = 0;
-
   for (var i = 0; i < bookings.length; i++) {
     var b = bookings[i];
     total += b.price;
-
     var row = copyTemplate("bookingTemplate");
     setText(row, "bName", b.name);
     setText(row, "bMovie", b.movie);
     setText(row, "bTime", b.time);
     setText(row, "bSeat", b.seat);
-    setText(row, "bClass", b.type);
+    setText(row, "bClass", b.type + (b.student ? " (student)" : ""));
     setText(row, "bPrice", money(b.price));
     onClick(row.querySelector(".cancel"), cancelBooking, i);
-
     get("bookingList").appendChild(row);
   }
-
   get("count").textContent = bookings.length;
   get("totalSales").textContent = money(total);
-
   var empty = bookings.length === 0;
   get("bookingTable").style.display = empty ? "none" : "table";
   get("emptyText").style.display = empty ? "block" : "none";
 }
 
+// Kinakansela yung booking para open na ulit yung seat.
 function cancelBooking(i) {
   var b = bookings[i];
   bookings.splice(i, 1);
-  setMessage("bookingMessage", "Cancelled seat " + b.seat + " for " + b.showing + ". It is free again.", "success");
+  setMessage("bookingMessage", "Cancelled seat " + b.seat + ". It is available again.", "success");
   drawBookings();
-
-  // if the seat map is open, refresh it so the freed seat shows as available
-  if (get("step2").style.display === "block") {
-    drawSeats();
-  }
+  if (get("step2").style.display === "block") drawSeats();
 }
 
-
-// start
+get("studentId").addEventListener("change", setStudentRate);
 showStep(1);
 drawBookings();
