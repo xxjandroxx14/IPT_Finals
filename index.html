@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cinema Seat Reservation</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-inner">
+      <span class="logo">CINE<b>MAMO</b></span>
+      <a href="#" onclick="showStep(1); return false;">Films</a>
+      <a href="#bookings">Bookings</a>
+    </div>
+  </div>
+
+  <div class="page">
+
+    <!-- STEP 1: movies and showtimes -->
+    <div id="step1">
+      <h2>Now showing</h2>
+      <div id="movieList"></div>
+    </div>
+
+    <!-- STEP 2: choose seats -->
+    <div id="step2">
+      <div class="card" id="info2"></div>
+      <h2>Choose your seats</h2>
+      <p class="legend">
+        <span class="dot picked"></span> Your selection
+        <span class="dot taken"></span> Unavailable
+        <span class="dot free"></span> Available
+      </p>
+      <div class="card seat-card">
+        <div class="screen" id="screenName"></div>
+        <div id="seatMap"></div>
+      </div>
+      <p id="seatMessage" role="status"></p>
+      <div class="buttons">
+        <button class="btn-back" onclick="showStep(1)">Back</button>
+        <button class="btn" onclick="goTickets()">Select tickets</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: choose ticket class -->
+    <div id="step3">
+      <div class="card" id="info3"></div>
+      <h2>Choose your tickets</h2>
+      <table>
+        <thead>
+          <tr><th>Item</th><th>Price</th><th>Choose</th></tr>
+        </thead>
+        <tbody id="ticketList"></tbody>
+      </table>
+      <div class="totals">
+        <p>Subtotal <span id="subtotal"></span></p>
+        <p>Booking fee <span id="fee"></span></p>
+        <p class="big">Total <span id="total3"></span></p>
+      </div>
+      <div class="buttons">
+        <button class="btn-back" onclick="showStep(2)">Back</button>
+        <button class="btn" onclick="showStep(4)">Your details</button>
+      </div>
+    </div>
+
+    <!-- STEP 4: summary and details -->
+    <div id="step4">
+      <h2>Summary and details</h2>
+      <div class="card" id="info4"></div>
+
+      <!-- order: ticket, fee and total -->
+      <div class="card">
+        <div class="order-line"><span>1x <span id="orderClass"></span></span><span id="orderPrice"></span></div>
+        <div class="order-line"><span>Booking fee</span><span id="orderFee"></span></div>
+        <div class="order-line"><b>Total</b><b id="orderTotal"></b></div>
+      </div>
+
+      <!-- your details: 2 boxes per row -->
+      <div class="card form-grid">
+        <div>
+          <label for="firstName">First name</label>
+          <input type="text" id="firstName" autocomplete="given-name">
+        </div>
+        <div>
+          <label for="lastName">Last name</label>
+          <input type="text" id="lastName" autocomplete="family-name">
+        </div>
+        <div>
+          <label for="email">Email address</label>
+          <input type="email" id="email" autocomplete="email">
+        </div>
+        <div>
+          <label for="mobile">Mobile number</label>
+          <input type="tel" id="mobile" autocomplete="tel">
+        </div>
+      </div>
+      <p id="detailsMessage" role="status"></p>
+      <div class="buttons">
+        <button class="btn-back" onclick="showStep(3)">Back</button>
+        <button class="btn" onclick="confirmBooking()">Confirm booking</button>
+      </div>
+    </div>
+
+    <!-- list of bookings (always shown) -->
+    <div id="bookings">
+      <h2>Bookings</h2>
+      <p id="bookingMessage" role="status"></p>
+      <p>Total bookings: <b id="count">0</b> | Total sales: <b id="totalSales">₱0.00</b></p>
+      <p id="emptyText">No bookings yet.</p>
+      <table id="bookingTable">
+        <thead>
+          <tr><th>Name</th><th>Movie</th><th>Time</th><th>Seat</th><th>Class</th><th>Total</th><th></th></tr>
+        </thead>
+        <tbody id="bookingList"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+
+  <!-- TEMPLATES: app.js copies these and fills in the text -->
+
+  <template id="movieTemplate">
+    <div class="movie-card">
+      <img class="poster-img" alt="">
+      <div>
+        <h3><span class="movieTitle"></span> <span class="badge movieRating"></span></h3>
+        <p class="small-title cinemaText"></p>
+        <div class="rating-row"><span class="stars-slot"></span> <span class="ratingNum"></span></div>
+        <p class="desc movieDesc"></p>
+        <p class="cast"><b>Starring</b><span class="castText"></span></p>
+        <div class="times"></div>
+      </div>
+    </div>
+  </template>
+
+  <template id="timeTemplate">
+    <button class="time-btn"><b class="timeText"></b><span class="cinemaText"></span></button>
+  </template>
+
+  <template id="infoTemplate">
+    <div class="info">
+      <img class="thumb" alt="">
+      <div>
+        <div class="info-top"><span class="movieTitle"></span> <span class="badge movieRating"></span></div>
+        <div class="rating-row"><span class="stars-slot"></span> <span class="ratingNum"></span></div>
+        <div class="info-grid">
+          <div><b>Cinema</b><span class="cinemaText"></span></div>
+          <div><b>Showtime</b><span class="timeText"></span></div>
+          <div><b>Seats</b><span class="seatText"></span></div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="rowTemplate">
+    <div><span class="row-label"></span></div>
+  </template>
+
+  <template id="seatTemplate">
+    <button class="seat"></button>
+  </template>
+
+  <template id="ticketTemplate">
+    <tr>
+      <td class="typeText"></td>
+      <td><span class="priceText"></span><br><span class="small">plus booking fee of <span class="feeText"></span></span></td>
+      <td><input type="radio" name="ticket"></td>
+    </tr>
+  </template>
+
+  <template id="bookingTemplate">
+    <tr>
+      <td class="bName"></td>
+      <td class="bMovie"></td>
+      <td class="bTime"></td>
+      <td class="bSeat"></td>
+      <td class="bClass"></td>
+      <td class="bPrice"></td>
+      <td><button class="cancel">Cancel</button></td>
+    </tr>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>

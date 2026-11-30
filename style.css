@@ -1,0 +1,522 @@
+/* ==========================================================
+   style.css - CINEMAMO - linked in index.html by:
+   <link rel="stylesheet" href="style.css">
+
+   COLOR GUIDE (to change a color everywhere, use Find and Replace)
+   #1d1719 = page background (warm near-black)
+   #120e10 = header bar and form boxes
+   #2d2326 = card background
+   #3b2f33 = showtime buttons and row letters
+   #4d4044 = borders and table lines
+   #f6efe7 = main text (cream)
+   #c4b8b6 = small gray text
+   #e3aa4a = gold (logo, main buttons, selected seat, table headings)
+   #c98f2f = darker gold (main button on hover)
+   #b8434f = wine red (movie rating badge)
+   #efe6da = available seat
+   #54474b = unavailable seat
+   #ff9a92 = red text (errors, Cancel button)
+   #86dca4 = green text (success messages)
+
+   SHADOWS (box-shadow: x y blur color). Bigger blur = softer shadow.
+   ========================================================== */
+
+
+/* HTML: <body> - the whole page.
+   Edit: background color, text color, font */
+body {
+  background: #1d1719;
+  color: #f6efe7;
+  font-family: Arial, sans-serif;
+  margin: 0;
+}
+
+/* ==================== HEADER ==================== */
+
+/* HTML: <div class="header"> - top bar.
+   The shadow makes the bar look like it floats above the page */
+.header {
+  background: #120e10;
+  padding: 14px 20px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  position: relative;
+}
+
+/* HTML: <div class="header-inner"> - holds the logo and links.
+   Edit: max-width = content width (keep the same as .page),
+   gap = space between items */
+.header-inner {
+  max-width: 780px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 35px;
+}
+
+/* HTML: "Films" and "Bookings" links in the header */
+.header a {
+  color: #c4b8b6;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+/* HTML: same links, when the mouse is over them */
+.header a:hover { color: #e3aa4a; }
+
+/* HTML: <span class="logo"> - the "CINEMAMO" text.
+   margin-right: auto pushes the links to the right */
+.logo {
+  font-size: 23px;
+  letter-spacing: 3px;
+  margin-right: auto;
+}
+
+/* HTML: <b> inside the logo - the word "MAMO" */
+.logo b { color: #e3aa4a; }
+
+/* ==================== PAGE AND HEADINGS ==================== */
+
+/* HTML: <div class="page"> - main area (all steps and Bookings).
+   Keep max-width the same as .header-inner so they line up */
+.page {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* HTML: no <h1> in index.html right now */
+h1 { margin: 5px 0; }
+
+/* HTML: all <h2> titles ("Now showing", "Choose your seats",
+   "Choose your tickets", "Your details", "Bookings", etc.) */
+h2 { margin-top: 30px; }
+
+/* HTML: <span class="badge movieRating"> - movie rating label.
+   Used in the movie card and in the info box (steps 2 to 4) */
+.badge {
+  background: #b8434f;
+  color: #fff;
+  font-size: 13px;
+  padding: 3px 8px;
+  border-radius: 9px;
+  vertical-align: middle;
+}
+
+/* ==================== STEP 1: MOVIES ==================== */
+/* HTML: <template id="movieTemplate"> and <template id="timeTemplate">,
+   shown inside <div id="movieList"> */
+
+/* HTML: <div class="movie-card"> - one box per movie */
+.movie-card {
+  display: flex;
+  gap: 20px;
+  background: #2d2326;
+  border: 1px solid #4d4044;
+  border-radius: 8px;
+  padding: 15px;
+  margin-bottom: 20px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* HTML: <img class="poster-img"> - movie poster.
+   Edit: width and height = poster size.
+   object-fit: cover crops the picture instead of stretching it */
+.poster-img {
+  width: 150px;
+  height: 200px;
+  flex: none;
+  border-radius: 6px;
+  border: 2px solid #4d4044;
+  object-fit: cover;
+  background: #333;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+}
+
+/* HTML: <h3> inside the movie card - movie title */
+.movie-card h3 { margin: 0 0 5px 0; font-size: 22px; }
+
+/* HTML: <p class="small-title cinemaText"> - small gray text under title */
+.small-title { margin: 0 0 10px 0; font-size: 13px; color: #c4b8b6; }
+
+/* HTML: <button class="time-btn"> - showtime button */
+.time-btn {
+  background: #3b2f33;
+  color: #f6efe7;
+  border: 1px solid #4d4044;
+  border-radius: 6px;
+  padding: 10px 20px 10px 12px;
+  margin: 0 10px 10px 0;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  transition: transform 0.15s, background 0.15s, color 0.15s;
+}
+
+/* HTML: <b class="timeText"> - the time on the button */
+.time-btn b { display: block; font-size: 16px; }
+
+/* HTML: <span class="cinemaText"> - cinema name on the button */
+.time-btn span { font-size: 12px; }
+
+/* HTML: showtime button, when the mouse is over it (turns gold, lifts up) */
+.time-btn:hover {
+  background: #e3aa4a;
+  color: #1d1719;
+  transform: translateY(-2px);
+}
+
+/* ==================== CARDS AND MOVIE INFO ==================== */
+
+/* HTML: every <div class="card"> - info boxes (#info2, #info3, #info4),
+   seat box, "Your order" box, and details form */
+.card {
+  background: #2d2326;
+  border: 1px solid #4d4044;
+  border-radius: 8px;
+  padding: 15px;
+  margin-bottom: 15px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* The next rules style <template id="infoTemplate"> (steps 2 to 4) */
+
+/* HTML: <div class="info"> - poster on the left, details on the right */
+.info { display: flex; gap: 15px; }
+
+/* HTML: <img class="thumb"> - small poster */
+.thumb {
+  width: 60px;
+  height: 90px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: #333;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* HTML: <div class="info-top"> - movie title and rating */
+.info-top { font-size: 22px; font-weight: bold; margin-bottom: 10px; }
+
+/* HTML: <div class="info-grid"> - Cinema, Showtime, Seats row */
+.info-grid { display: flex; flex-wrap: wrap; gap: 10px 40px; font-size: 13px; }
+
+/* HTML: the labels "Cinema", "Showtime", "Seats" */
+.info-grid b { display: block; color: #e3aa4a; }
+
+/* ----- STEP 2 ONLY (choosing seats): big centered poster, no box -----
+   HTML: <div class="card" id="info2"> - same info as steps 3 and 4,
+   but with the box removed and everything in the middle.
+   Edit: width and height of #info2 .thumb = poster size */
+#info2 {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+#info2 .info {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+#info2 .thumb {
+  width: 180px;
+  height: 270px;
+  border: 2px solid #4d4044;
+  border-radius: 6px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+}
+
+#info2 .info-top { font-size: 24px; }
+
+#info2 .info-grid { justify-content: center; }
+
+/* ----- STAR RATING AND DESCRIPTION -----
+   HTML: <div class="rating-row"> - the stars and the "4.5 / 5" text.
+   Used in the movie card (step 1) and the info box (steps 2 to 4) */
+.rating-row { margin: 0 0 8px 0; font-size: 13px; color: #c4b8b6; }
+
+/* HTML: <span class="stars"> - 5 empty (gray) stars, made by app.js */
+.stars {
+  position: relative;
+  display: inline-block;
+  color: #54474b;
+  font-size: 18px;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* HTML: <span class="stars-fill"> - the gold stars laid on top.
+   app.js sets its width (4.5 of 5 stars = 90%), the rest is hidden */
+.stars-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: #e3aa4a;
+}
+
+/* HTML: <p class="desc"> - one short line about the movie (movie card) */
+.desc { margin: 0 0 6px 0; font-size: 14px; line-height: 1.4; }
+
+/* HTML: <p class="cast"> - the "Starring ..." line (movie card).
+   The word "Starring" is a <b> label in gold */
+.cast { margin: 0 0 14px 0; font-size: 13px; color: #c4b8b6; }
+
+.cast b { color: #e3aa4a; margin-right: 4px; }
+
+/* ==================== BUTTONS ==================== */
+
+/* HTML: <div class="buttons"> - row of buttons at the bottom of steps 2 to 4.
+   space-between puts one button left and one right */
+.buttons {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+
+/* HTML: <button class="btn"> - "Select tickets", "Your details",
+   "Confirm booking". The shadow has a faint gold glow */
+.btn {
+  background: #e3aa4a;
+  color: #1d1719;
+  border: none;
+  border-radius: 6px;
+  padding: 10px 20px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(227, 170, 74, 0.3), 0 3px 8px rgba(0, 0, 0, 0.4);
+  transition: transform 0.15s, background 0.15s;
+}
+
+/* HTML: same buttons, when the mouse is over them */
+.btn:hover { background: #c98f2f; transform: translateY(-2px); }
+
+/* HTML: same buttons, while being clicked */
+.btn:active { transform: translateY(0); }
+
+/* HTML: <button class="btn-back"> - "Back" buttons */
+.btn-back {
+  background: none;
+  color: #f6efe7;
+  border: 1px solid #c4b8b6;
+  border-radius: 6px;
+  padding: 10px 20px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+/* HTML: "Back" buttons, when the mouse is over them */
+.btn-back:hover { background: #3b2f33; }
+
+/* ==================== STEP 2: SEATS ==================== */
+
+/* HTML: <p class="legend"> - the color key above the seats */
+.legend { font-size: 13px; text-align: center; }
+
+/* HTML: <span class="dot ..."> - small color circles in the key */
+.dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  margin: 0 5px 0 15px;
+  vertical-align: middle;
+}
+
+/* HTML: key colors. If you change one, also change the matching
+   .seat color below */
+.dot.picked { background: #e3aa4a; }                    /* Your selection */
+.dot.taken { background: #54474b; }                     /* Unavailable */
+.dot.free { background: #efe6da; border-radius: 3px; }  /* Available */
+
+/* HTML: <div class="card seat-card"> - box around the screen and seats.
+   overflow-x: auto allows side scrolling on small screens */
+.seat-card { text-align: center; overflow-x: auto; }
+
+/* HTML: <div class="screen" id="screenName"> - the cinema screen shape.
+   clip-path (slanted shape) cuts off box-shadow, so the glow is
+   a light-to-gray gradient instead */
+.screen {
+  background: linear-gradient(#f2ece4, #8f8688);
+  color: #1d1719;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 4px;
+  margin: 0 auto 20px auto;
+  width: 70%;
+  clip-path: polygon(3% 0, 97% 0, 100% 100%, 0 100%);
+}
+
+/* HTML: <span class="row-label"> in rowTemplate - row label beside seats */
+.row-label {
+  display: inline-block;
+  width: 18px;
+  font-size: 11px;
+  margin-right: 8px;
+  background: #3b2f33;
+  color: #c4b8b6;
+  border-radius: 3px;
+}
+
+/* HTML: <button class="seat"> in seatTemplate - an available seat.
+   Edit: width and height = seat size, margin = space between seats */
+.seat {
+  width: 26px;
+  height: 24px;
+  margin: 2px;
+  padding: 0;
+  background: #efe6da;
+  border: none;
+  border-radius: 6px 6px 3px 3px;
+  font-size: 13px;
+  font-weight: bold;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  transition: transform 0.1s;
+}
+
+/* HTML: an available seat, when the mouse is over it */
+.seat:hover { transform: translateY(-2px); }
+
+/* These classes are not written in index.html
+   (they are added by app.js) */
+.seat.aisle { margin-right: 22px; }   /* walkway space after a seat */
+
+/* unavailable seat: gray with an X, so it does not rely on color alone */
+.seat.taken {
+  background: #54474b;
+  color: #ddd;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.seat.taken:hover { transform: none; }
+.seat.taken::after { content: "\2715"; }
+
+/* selected seat: gold with a check mark and a glow */
+.seat.picked {
+  background: #e3aa4a;
+  color: #1d1719;
+  box-shadow: 0 0 10px rgba(227, 170, 74, 0.7);
+}
+.seat.picked::after { content: "\2713"; }
+
+/* ==================== TABLES (STEP 3 AND BOOKINGS) ==================== */
+
+/* HTML: both <table> elements - ticket list and #bookingTable */
+table { width: 100%; border-collapse: collapse; }
+
+/* HTML: table headings <th> and cells <td> */
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #4d4044; }
+
+/* HTML: table headings only (Item, Price, Name, Movie, ...) */
+th { color: #e3aa4a; font-size: 13px; }
+
+/* HTML: <span class="small"> - "plus booking fee of ..." text */
+.small { font-size: 12px; color: #c4b8b6; }
+
+/* HTML: <div class="totals"> - Subtotal, Booking fee, Total lines (step 3) */
+.totals p { display: flex; justify-content: space-between; margin: 5px 0; }
+
+/* HTML: <p class="big"> - the bigger "Total" line */
+.totals .big { font-size: 20px; color: #e3aa4a; }
+
+/* HTML: <div id="bookings"> - scrolls sideways on phones because
+   the bookings table has 7 columns */
+#bookings { overflow-x: auto; }
+
+/* ==================== STEP 4: ORDER AND FORM ==================== */
+
+/* HTML: <div class="order-line"> - lines in the "Your order" box */
+.order-line { display: flex; justify-content: space-between; margin: 4px 0; }
+
+/* HTML: the last line of the order box - "Total". A line above it
+   and bigger gold text make it stand out */
+.order-line:last-child {
+  border-top: 1px solid #4d4044;
+  margin-top: 10px;
+  padding-top: 10px;
+  font-size: 18px;
+}
+.order-line:last-child b { color: #e3aa4a; }
+
+/* HTML: <div class="card form-grid"> - the details form.
+   2 boxes per row (First/Last name, Email/Mobile) so it is shorter */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 15px;
+}
+
+/* HTML: <div class="card" id="info4"> - movie box at the top of step 4.
+   Compact: smaller poster, no stars */
+#info4 .rating-row { display: none; }
+#info4 .thumb { width: 45px; height: 68px; }
+#info4 .info-top { font-size: 18px; margin-bottom: 6px; }
+
+/* HTML: <label> - "First name", "Last name", "Email address", etc. */
+label { display: block; font-size: 12px; font-weight: bold; margin-top: 12px; margin-bottom: 4px; }
+
+/* HTML: all <input> boxes (#firstName, #lastName, #email, #mobile).
+   The inset shadow makes the box look pressed in */
+input {
+  width: 100%;
+  padding: 9px;
+  background: #120e10;
+  color: #f6efe7;
+  border: 1px solid #4d4044;
+  border-radius: 6px;
+  box-sizing: border-box;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+/* HTML: <input type="radio" name="ticket"> - ticket choice circle (step 3).
+   Stops it from being 100% wide like the other inputs */
+input[type="radio"] { width: auto; box-shadow: none; accent-color: #e3aa4a; }
+
+/* ==================== MESSAGES AND OTHERS ==================== */
+
+/* These 2 classes are not written in index.html (added by app.js
+   to #seatMessage, #detailsMessage or #bookingMessage) */
+.error { color: #ff9a92; }       /* red message */
+.success { color: #86dca4; }     /* green message */
+
+/* HTML: <button class="cancel"> - "Cancel" button in the bookings table */
+.cancel {
+  background: none;
+  color: #ff9a92;
+  border: 1px solid #ff9a92;
+  border-radius: 4px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+/* HTML: "Cancel" button, when the mouse is over it */
+.cancel:hover { background: rgba(255, 154, 146, 0.15); }
+
+/* HTML: links, buttons and inputs when selected with the keyboard (Tab key).
+   Shows a white outline so people can see where they are */
+a:focus-visible, button:focus-visible, input:focus-visible {
+  outline: 2px solid #f6efe7;
+  outline-offset: 2px;
+}
+
+/* Turns off the hover animations for people who have
+   "reduce motion" turned on in their system settings */
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+/* ==================== SMALL SCREENS ==================== */
+
+/* Applies only when the screen is 480px wide or less (phones) */
+@media (max-width: 480px) {
+  .poster-img { width: 90px; height: 135px; }
+  .header-inner { gap: 15px; }
+  .info-top { font-size: 18px; }
+  .form-grid { grid-template-columns: 1fr; }   /* 1 box per row on phones */
+}
