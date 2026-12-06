@@ -1,286 +1,259 @@
-// Each movie has its own screening and seat availability.
-var screenings = [
-  {
-  title: "GTA 6",
-  rating: "R-18",
-  cinema: "Cinema 1",
-  poster: "GTA6.jpg",
-  time: "6:25 PM"
-  },
-  {
-    title: "Red Dead Redemption II",
-    rating: "R-18",
-    cinema: "Cinema 2",
-    poster: "RedDeadRedemptionII.jpg",
-    time: "8:15 PM"
-  }
+const onAir = [
+  { title: "GTA 6", rating: "R-18", cinema: "Cinema 1", poster: "GTA6.jpg", time: "6:25 PM"},
+  { title: "Red Dead Redemption II", rating: "R-18", cinema: "Cinema 2", poster: "RedDeadRedemptionII.jpg", time: "8:15 PM" }
 ];
+const Seats = {
+  A1: "Premium", A2: "Premium", A3: "Premium", A4: "Premium",
+  A5: "Premium", A6: "Premium", A7: "Premium", A8: "Premium",
+  B1: "Premium", B2: "Premium", B3: "Premium", B4: "Premium",
+  B5: "Premium", B6: "Premium", B7: "Premium", B8: "Premium",
+  C1: "Regular", C2: "Regular", C3: "Regular", C4: "Regular",
+  C5: "Regular", C6: "Regular", C7: "Regular", C8: "Regular",
+  D1: "Regular", D2: "Regular", D3: "Regular", D4: "Regular",
+  D5: "Regular", D6: "Regular", D7: "Regular", D8: "Regular",
+  E1: "Regular", E2: "Regular", E3: "Regular", E4: "Regular",
+  E5: "Regular", E6: "Regular", E7: "Regular", E8: "Regular",
+};
 
+const RATES = { Premium: 450, Regular: 280 };
+const studentDiscount = 0.20;
+const PERCENT = 100;
+const CURRENCY = "₱";
+const DECIMALS = 2;
+const REFERENCE = "CN";
+const usersDigits = 3;
+const userCounts = 1;
+const mobileDigits = 11;
+const setMovie = 1;
+const chooseSeats = 2;
+const selectTickets = 3;
+const seeInfo = 4;
+const statActive = "Active";
+const statCancelled = "Cancelled";
 
-var rows = ["A", "B", "C", "D", "E"];
-var seatsPerRow = 8;
-var prices = { Premium: 450, Regular: 280 };
-var studentDiscount = 0.20;
-var bookings = [];
-var chosenSeat = "";
-var studentRate = false;
-var chosenScreening = 0;
+const bookings = [];
+let chosenScreening = 0;
+let chosenSeat = "";
+let studentRate = false;
 
-// Kinukuha lang nito yung HTML element gamit yung id niya.
-function get(id) { return document.getElementById(id); }
-// Inaayos yung number para mukhang presyo, gaya ng ₱450.00.
-function money(n) { return "₱" + n.toFixed(2); }
-// Gumagawa ng kopya ng template para mailagay natin sa page.
-function copyTemplate(id) { return get(id).content.firstElementChild.cloneNode(true); }
-// Pinapalitan yung text sa loob ng class na tinukoy natin.
-function setText(box, className, text) { box.querySelector("." + className).textContent = text; }
-// Kapag pinindot yung button, tatakbo yung action na naka-assign dito.
-function onClick(button, action, a) {
-  // Ito yung tatakbo pag na-click na talaga yung button.
-  button.onclick = function () { action(a); };
+const seatClass = id => Seats[id];
+const basePrice = () => RATES[seatClass(chosenSeat)];
+const discount = () => studentRate ? basePrice() * studentDiscount : 0;
+const totalPrice = () => basePrice() - discount();
+const activeBookings = () => bookings.filter(b => b.status === statActive);
+const totalSales = () => activeBookings().reduce((sum, b) => sum + b.price, 0);
+const isTaken = seat => bookings.some(b => b.screening === chosenScreening && b.seat === seat && b.status === statActive);
+const makeRef = () => REFERENCE + "-" + String(bookings.length + userCounts).padStart(usersDigits, "0");
+
+function validateBooking(first, last, email, mobile) {
+  if (isTaken(chosenSeat)) return "Seat " + chosenSeat + " na booked na ngani . pili ka nang ibang uupuan!!.";
+  if (!first || !last) return "Please enter your first name  at apelyedo ng tatay mo.";
+  if (!email.includes("@") || !email.includes(".")) return "Please enter a valid email address.";
+  if (!/^\d+$/.test(mobile) || mobile.length !== mobileDigits) return "Please enter a valid " + mobileDigits + "-digit mobile number.";
+  return "";
 }
-// Kinukuha yung screening na pinili ng user.
-function currentScreening() { return screenings[chosenScreening]; }
-// Nagpapakita ng feedback, halimbawa error o successful na booking.
-function setMessage(id, text, kind) {
-  get(id).textContent = text;
-  get(id).className = kind;
-}
-// Rows A at B ay Premium; yung natitirang rows ay Regular.
-function seatClass(seat) { return seat.charAt(0) === "A" || seat.charAt(0) === "B" ? "Premium" : "Regular"; }
-// Kinukuha yung presyo ng napiling seat bago discount.
-function basePrice() { return prices[seatClass(chosenSeat)]; }
-// Kinakaltas yung 20% kapag pinili yung student rate.
-function totalPrice() { return basePrice() * (studentRate ? 1 - studentDiscount : 1); }
-// Chine-check kung booked na yung seat para sa screening na ito.
-function isTaken(seat) {
-  for (var i = 0; i < bookings.length; i++) {
-    if (bookings[i].screening === chosenScreening && bookings[i].seat === seat) return true;
-  }
-  return false;
+
+function addBooking(first, last) {
+  const booking = {
+    ref: makeRef(), name: first + " " + last, screening: chosenScreening,
+    movie: onAir[chosenScreening].title, time: onAir[chosenScreening].time,
+    seat: chosenSeat, type: seatClass(chosenSeat), student: studentRate,
+    price: totalPrice(), status: statActive
+  };
+  bookings.push(booking);
+  return booking;
 }
 
-// Ipinapakita yung tamang screen habang nagbu-book.
+function cancelByRef(ref) {
+  const booking = bookings.find(x => x.ref === ref);
+  booking.status = statCancelled;
+  return booking;
+}
+
+function drawMessage(id, text, kind) {
+  document.getElementById(id).textContent = text;
+  document.getElementById(id).className = kind;
+}
+
+function makeEl(tag, className, text) {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = text || "";
+  return el;
+}
+
 function showStep(n) {
-  for (var i = 1; i <= 4; i++) get("step" + i).style.display = i === n ? "block" : "none";
-  if (n === 1) drawMovies();
-  if (n === 2) drawSeats();
-  if (n === 3) drawTickets();
-  if (n === 4) drawSummary();
+  for (let i = setMovie; i <= seeInfo; i++) {
+    document.getElementById("step" + i).style.display = i === n ? "block" : "none";
+  }
+  drawMessage("seatMessage", "", "");
+  drawMessage("detailsMessage", "", "");
+  if (n === setMovie) drawMovies();
+  if (n === chooseSeats) drawSeats();
+  if (n === selectTickets) drawTickets();
+  if (n === seeInfo) drawSummary();
   updateInfo();
   window.scrollTo(0, 0);
 }
 
-// Ina-update yung movie, oras, at seat info sa taas ng bawat step.
 function updateInfo() {
-  var ids = ["info2", "info3", "info4"];
-  for (var i = 0; i < ids.length; i++) {
-    var box = get(ids[i]);
-    if (!box) continue;
-    var info = copyTemplate("infoTemplate");
-    var thumb = info.querySelector(".thumb");
-    var screening = currentScreening();
-    thumb.src = screening.poster;
-    thumb.alt = screening.title + " poster";
-    setText(info, "movieTitle", screening.title);
-    setText(info, "movieRating", screening.rating);
-    setText(info, "cinemaText", screening.cinema);
-    setText(info, "timeText", screening.time);
-    setText(info, "seatText", chosenSeat || "-");
-    box.textContent = "";
-    box.appendChild(info);
-  }
+  const s = onAir[chosenScreening];
+  const thumb = makeEl("img", "thumb");
+  thumb.src = s.poster;
+  thumb.alt = s.title + " poster";
+  const top = makeEl("div", "info-top", s.title + " ");
+  top.append(makeEl("span", "badge", s.rating));
+  const grid = makeEl("div", "info-grid");
+  [["Cinema", s.cinema], ["Showtime", s.time], ["Seats", chosenSeat || "-"]].forEach(([label, value]) => {
+    const cell = makeEl("div", "");
+    cell.append(makeEl("b", "", label), makeEl("span", "", value));
+    grid.append(cell);
+  });
+  const details = makeEl("div", "");
+  details.append(top, grid);
+  const info = makeEl("div", "info");
+  info.append(thumb, details);
+  ["info2", "info3", "info4"].forEach(id => {
+    document.getElementById(id).textContent = "";
+    document.getElementById(id).append(info.cloneNode(true));
+  });
 }
 
-// Ipinapakita yung movie cards at showtime buttons.
 function drawMovies() {
-  get("movieList").textContent = "";
-  for (var i = 0; i < screenings.length; i++) {
-    var screening = screenings[i];
-    var card = copyTemplate("movieTemplate");
-    var poster = card.querySelector(".poster-img");
-    poster.src = screening.poster;
-    poster.alt = screening.title + " poster";
-    setText(card, "movieTitle", screening.title);
-    setText(card, "movieRating", screening.rating);
-    setText(card, "cinemaText", screening.cinema);
-    var button = copyTemplate("timeTemplate");
-    setText(button, "timeText", screening.time);
-    setText(button, "cinemaText", screening.cinema);
-    // Kapag pinili itong oras, i-set muna natin yung movie bago lumipat sa seats.
-    onClick(button, function (index) {
-      chosenScreening = index;
-      chosenSeat = "";
-      studentRate = false;
-      showStep(2);
-    }, i);
-    card.querySelector(".times").appendChild(button);
-    get("movieList").appendChild(card);
-  }
+  document.getElementById("movieList").textContent = "";
+  onAir.forEach((s, i) => {
+    const poster = makeEl("img", "poster-img");
+    poster.src = s.poster;
+    poster.alt = s.title + " poster";
+    const heading = makeEl("h3", "", s.title + " ");
+    heading.append(makeEl("span", "badge", s.rating));
+    const button = makeEl("button", "time-btn");
+    button.setAttribute("onclick", "chooseScreening(" + i + ")");
+    button.append(makeEl("b", "", s.time), makeEl("span", "", s.cinema));
+    const times = makeEl("div", "times");
+    times.append(button);
+    const body = makeEl("div", "");
+    body.append(heading, makeEl("p", "small-title", s.cinema), times);
+    const card = makeEl("div", "movie-card");
+    card.append(poster, body);
+    document.getElementById("movieList").append(card);
+  });
 }
 
-// Binubuo yung 40 seats at ipinapakita kung alin yung booked na.
 function drawSeats() {
-  var screening = currentScreening();
-  get("screenName").textContent = screening.cinema;
-  get("seatMap").textContent = "";
-  for (var r = 0; r < rows.length; r++) {
-    var rowBox = copyTemplate("rowTemplate");
-    setText(rowBox, "row-label", rows[r]);
-    for (var s = 1; s <= seatsPerRow; s++) {
-      var id = rows[r] + s;
-      var seat = copyTemplate("seatTemplate");
-      var taken = isTaken(id);
-      seat.textContent = id;
-      if (taken) seat.classList.add("taken");
-      else if (id === chosenSeat) seat.classList.add("picked");
-      seat.disabled = taken;
-      seat.setAttribute("aria-label", "Seat " + id + ", " + seatClass(id) + (taken ? ", unavailable" : ", available"));
-      seat.title = id + " · " + seatClass(id) + " · " + money(prices[seatClass(id)]);
-      onClick(seat, pickSeat, id);
-      rowBox.appendChild(seat);
+  document.getElementById("screenName").textContent = onAir[chosenScreening].cinema;
+  document.getElementById("seatMap").textContent = "";
+  let rowBox = null;
+  let currentRow = "";
+  Object.entries(Seats).forEach(([id, type]) => {
+    if (id.charAt(0) !== currentRow) {
+      currentRow = id.charAt(0);
+      rowBox = makeEl("div", "");
+      rowBox.append(makeEl("span", "row-label", currentRow));
+      document.getElementById("seatMap").append(rowBox);
     }
-    get("seatMap").appendChild(rowBox);
-  }
+    const seat = makeEl("button", "seat " + type.toLowerCase(), id);
+    seat.setAttribute("onclick", "pickSeat('" + id + "')");
+    if (isTaken(id)) seat.classList.add("taken");
+    else if (id === chosenSeat) seat.classList.add("picked");
+    seat.title = id + " · " + type + " · " + CURRENCY + RATES[type].toFixed(DECIMALS);
+    rowBox.append(seat);
+  });
 }
 
-// Pinipili yung seat basta available pa ito.
+function drawPrices(priceId, discountId, totalId) {
+  document.getElementById(priceId).textContent = CURRENCY + basePrice().toFixed(DECIMALS);
+  document.getElementById(discountId).textContent = "−" + CURRENCY + discount().toFixed(DECIMALS);
+  document.getElementById(totalId).textContent = CURRENCY + totalPrice().toFixed(DECIMALS);
+}
+
+function drawTickets() {
+  document.getElementById("studentId").checked = studentRate;
+  document.getElementById("ticketType").textContent = seatClass(chosenSeat);
+  drawPrices("ticketPrice", "discount", "total3");
+}
+
+function drawSummary() {
+  document.getElementById("orderClass").textContent = seatClass(chosenSeat) + (studentRate ? " (student rate)" : "");
+  drawPrices("orderPrice", "orderDiscount", "orderTotal");
+}
+
+function drawBookings() {
+  document.getElementById("bookingList").textContent = "";
+  bookings.forEach(b => {
+    const row = makeEl("tr", b.status === statCancelled ? "cancelled" : "");
+    [b.ref, b.name, b.movie, b.time, b.seat, b.type + (b.student ? " (student)" : ""),
+      CURRENCY + b.price.toFixed(DECIMALS), b.status].forEach(text => row.append(makeEl("td", "", text)));
+    const cancel = makeEl("button", "cancel", "Cancel");
+    cancel.setAttribute("onclick", "cancelBooking('" + b.ref + "')");
+    cancel.disabled = b.status === statCancelled;
+    const actionCell = makeEl("td", "");
+    actionCell.append(cancel);
+    row.append(actionCell);
+    document.getElementById("bookingList").append(row);
+  });
+  document.getElementById("count").textContent = activeBookings().length;
+  document.getElementById("totalSales").textContent = CURRENCY + totalSales().toFixed(DECIMALS);
+  document.getElementById("bookingTable").style.display = bookings.length === 0 ? "none" : "table";
+  document.getElementById("emptyText").style.display = bookings.length === 0 ? "block" : "none";
+}
+
+function chooseScreening(index) {
+  chosenScreening = Number(index);
+  chosenSeat = "";
+  studentRate = false;
+  showStep(chooseSeats);
+}
+
 function pickSeat(id) {
   if (isTaken(id)) {
-    setMessage("seatMessage", "Seat " + id + " is already booked. Choose another seat.", "error");
+    drawMessage("seatMessage", "Seat " + id + " is already booked for this screening. Choose another seat.", "error");
     return;
   }
   chosenSeat = id;
-  setMessage("seatMessage", "", "");
+  drawMessage("seatMessage", "", "");
   drawSeats();
   updateInfo();
 }
 
-// Validator natin toh na may seat muna bago ipakita yung presyo.
 function goTickets() {
   if (!chosenSeat) {
-    setMessage("seatMessage", "Please choose a seat first.", "error");
+    drawMessage("seatMessage", "Please choose a seat first.", "error");
     return;
   }
-  showStep(3);
+  showStep(selectTickets);
 }
 
-// Ipinapakita yung seat type, presyo, at student ID checkbox.
-function drawTickets() {
-  var type = chosenSeat ? seatClass(chosenSeat) : "Regular";
-  get("ticketType").textContent = type;
-  get("ticketPrice").textContent = money(chosenSeat ? prices[type] : 0);
-  get("studentId").checked = studentRate;
-  updateTotals();
-}
-
-// Kinokompyuttt ulit yung discount at total kapag may pagbabago.
-function updateTotals() {
-  var price = chosenSeat ? basePrice() : 0;
-  var discount = studentRate ? price * studentDiscount : 0;
-  get("ticketType").textContent = chosenSeat ? seatClass(chosenSeat) : "-";
-  get("ticketPrice").textContent = money(price);
-  get("discount").textContent = "−" + money(discount);
-  get("total3").textContent = money(price - discount);
-}
-
-// Sine-save kung naka-check yung student ID at ina-update ang total.
 function setStudentRate() {
-  studentRate = get("studentId").checked;
-  updateTotals();
+  studentRate = document.getElementById("studentId").checked;
+  drawTickets();
 }
 
-// Ipinapakita yung final breakdown bago kumpirmahin ang booking.
-function drawSummary() {
-  var type = chosenSeat ? seatClass(chosenSeat) : "-";
-  var price = chosenSeat ? prices[type] : 0;
-  var discount = studentRate ? price * studentDiscount : 0;
-  get("orderClass").textContent = type + (studentRate ? " (student rate)" : "");
-  get("orderPrice").textContent = money(price);
-  get("orderDiscount").textContent = "−" + money(discount);
-  get("orderTotal").textContent = money(price - discount);
-}
-
-// Chine-check yung details at sine-save yung bagong booking.
 function confirmBooking() {
-  var first = get("firstName").value.trim();
-  var last = get("lastName").value.trim();
-  var email = get("email").value.trim();
-  var mobile = get("mobile").value.trim();
-  if (!chosenSeat) {
-    setMessage("detailsMessage", "Please go back and choose a seat.", "error");
+  const first = document.getElementById("firstName").value.trim();
+  const last = document.getElementById("lastName").value.trim();
+  const error = validateBooking(first, last, document.getElementById("email").value.trim(), document.getElementById("mobile").value.trim());
+  if (error) {
+    drawMessage("detailsMessage", error, "error");
     return;
   }
-  if (!first || !last) {
-    setMessage("detailsMessage", "Please enter your first and last name.", "error");
-    return;
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    setMessage("detailsMessage", "Please enter a valid email address.", "error");
-    return;
-  }
-  if (!/^[0-9+()\-\s]+$/.test(mobile) || mobile.replace(/\D/g, "").length < 7) {
-    setMessage("detailsMessage", "Please enter a valid mobile number.", "error");
-    return;
-  }
-  if (isTaken(chosenSeat)) {
-    setMessage("detailsMessage", "Seat " + chosenSeat + " was just booked. Go back and choose another seat.", "error");
-    return;
-  }
-  bookings.push({
-    name: first + " " + last,
-    screening: chosenScreening,
-    movie: currentScreening().title,
-    time: currentScreening().time,
-    seat: chosenSeat,
-    type: seatClass(chosenSeat),
-    student: studentRate,
-    price: totalPrice()
-  });
-  setMessage("bookingMessage", "Booked seat " + chosenSeat + " for " + first + " " + last + ".", "success");
-  setMessage("detailsMessage", "", "");
-  // Nililinis yung form para ready na sa susunod na booking.
-  ["firstName", "lastName", "email", "mobile"].forEach(function (id) { get(id).value = ""; });
+  const booking = addBooking(first, last);
+  drawMessage("bookingMessage", "Booked seat " + booking.seat + " for " + booking.name + ". Reference: " + booking.ref, "success");
+  ["firstName", "lastName", "email", "mobile"].forEach(id => { document.getElementById(id).value = ""; });
   chosenSeat = "";
   studentRate = false;
-  showStep(1);
+  showStep(setMovie);
   drawBookings();
-  get("bookings").scrollIntoView();
+  document.getElementById("bookings").scrollIntoView();
 }
 
-// Ipinapakita lahat ng booking, bilang nito, at total sales.
-function drawBookings() {
-  get("bookingList").textContent = "";
-  var total = 0;
-  for (var i = 0; i < bookings.length; i++) {
-    var b = bookings[i];
-    total += b.price;
-    var row = copyTemplate("bookingTemplate");
-    setText(row, "bName", b.name);
-    setText(row, "bMovie", b.movie);
-    setText(row, "bTime", b.time);
-    setText(row, "bSeat", b.seat);
-    setText(row, "bClass", b.type + (b.student ? " (student)" : ""));
-    setText(row, "bPrice", money(b.price));
-    onClick(row.querySelector(".cancel"), cancelBooking, i);
-    get("bookingList").appendChild(row);
-  }
-  get("count").textContent = bookings.length;
-  get("totalSales").textContent = money(total);
-  var empty = bookings.length === 0;
-  get("bookingTable").style.display = empty ? "none" : "table";
-  get("emptyText").style.display = empty ? "block" : "none";
-}
-
-// Kinakansela yung booking para maging available ulit yung seat.
-function cancelBooking(i) {
-  var b = bookings[i];
-  bookings.splice(i, 1);
-  setMessage("bookingMessage", "Cancelled seat " + b.seat + ". It is available again.", "success");
+function cancelBooking(ref) {
+  const booking = cancelByRef(ref);
+  drawMessage("bookingMessage", "Cancelled " + booking.ref + ". Seat " + booking.seat + " is available again.", "success");
   drawBookings();
-  if (get("step2").style.display === "block") drawSeats();
+  if (document.getElementById("step2").style.display === "block") drawSeats();
 }
 
-get("studentId").addEventListener("change", setStudentRate);
-showStep(1);
+document.getElementById("discountText").textContent = studentDiscount * PERCENT + "%";
+showStep(setMovie);
 drawBookings();
