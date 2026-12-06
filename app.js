@@ -1,341 +1,284 @@
-// ----- change the movies, times, seats and prices here -----
-var movies = [
-  {
-    title: "GTA 6",
-    rating: "R-18",
-    cinema: "Cinema 1",
-    poster: "GTA6.jpg",
-    times: ["1:00 PM", "3:45 PM", "6:25 PM", "9:00 PM"]
-  },
-  {
-    title: "Red Dead Redemption II",
-    rating: "R-18",
-    cinema: "Cinema 2",
-    poster: "RedDeadRedemptionII.jpg",
-    times: ["12:30 PM", "5:00 PM", "8:15 PM"]
-  }
+const onAir = [
+  { title: "GTA 6", rating: "R-18", cinema: "Cinema 1", poster: "GTA6.jpg", time: "6:25 PM" },
+  { title: "Red Dead Redemption II", rating: "R-18", cinema: "Cinema 2", poster: "RedDeadRedemptionII.jpg", time: "8:15 PM" }
 ];
-var rows = ["A", "B", "C", "D", "E", "F", "G", "H"];
-var seatsPerRow = 10;
-var rates = { Regular: 280, Student: 230, VIP: 450 };
-var bookingFee = 25;
+const Seats = {
+  A1: "Premium", A2: "Premium", A3: "Premium", A4: "Premium",
+  A5: "Premium", A6: "Premium", A7: "Premium", A8: "Premium",
+  B1: "Premium", B2: "Premium", B3: "Premium", B4: "Premium",
+  B5: "Premium", B6: "Premium", B7: "Premium", B8: "Premium",
+  C1: "Regular", C2: "Regular", C3: "Regular", C4: "Regular",
+  C5: "Regular", C6: "Regular", C7: "Regular", C8: "Regular",
+  D1: "Regular", D2: "Regular", D3: "Regular", D4: "Regular",
+  D5: "Regular", D6: "Regular", D7: "Regular", D8: "Regular",
+  E1: "Regular", E2: "Regular", E3: "Regular", E4: "Regular",
+  E5: "Regular", E6: "Regular", E7: "Regular", E8: "Regular",
+};
 
-// all the bookings are saved in this list
-var bookings = [];
 
-// what the person chose so far
-var chosenMovie = 0;
-var chosenTime = "";
-var chosenSeat = "";
-var chosenClass = "Regular";
+const RATES = { Premium: 450, Regular: 280 }; //magkano
+const studentDiscount = 0.20; //dicount kapag studint ka
+const PERCENT = 100;
+const CURRENCY = "₱";
+const DECIMALS = 2;
+const REFERENCE = "CN";
+const usersDigits = 3;
+const userCounts = 1;
+const mobileDigits = 12;
+const setMovie = 1;  //step 1
+const chooseSeats = 2;  //step 2
+const selectTickets = 3;  //step 3
+const seeInfo = 4;  //step 4
+const statActive = "Active";
+const statCancelled = "Cancelled";
 
+// STATE (memory only)
+// Explain: what the user has picked so far. All bookings are kept in the bookings array.
+const bookings = [];
+let chosenScreening = 0; //anong movie ang pinili mo
+let chosenSeat = ""; //alam muna basahin munlang
+let studentRate = false;
 
-// ----- small helper functions -----
-function get(id) {
-  return document.getElementById(id);
+const seatClass = id => Seats[id]; //kung saan ka naka upo
+const basePrice = () => RATES[seatClass(chosenSeat)]; //price ng inupuan
+const discount = () => studentRate ? basePrice() * studentDiscount : 0;
+const totalPrice = () => basePrice() - discount();
+const activeBookings = () => bookings.filter(b => b.status === statActive);
+const totalSales = () => activeBookings().reduce((sum, b) => sum + b.price, 0);
+const isTaken = seat => bookings.some(b => b.screening === chosenScreening && b.seat === seat && b.status === statActive);
+const makeRef = () => REFERENCE + "-" + String(bookings.length + userCounts).padStart(usersDigits, "0");
+
+// error message ito kapag hindi na lagyan ng data 
+function validateBooking(first, last, email, mobile) {
+  if (isTaken(chosenSeat)) return "Seat " + chosenSeat + " na booked na ngani . pili ka nang ibang uupuan!!.";
+  if (!first || !last) return "Please enter your first name  at apelyedo ng tatay mo.";
+  if (!email.includes("@") || !email.includes(".")) return "Please enter a valid email address.";
+  if (isNaN(Number(mobile)) || mobile.length < mobileDigits) return "Please enter a valid mobile number.";
+  return "";
 }
 
-function money(n) {
-  return "\u20B1" + n.toFixed(2);
-}
-
-// copy one of the <template> parts from index.html
-function copyTemplate(id) {
-  return get(id).content.firstElementChild.cloneNode(true);
-}
-
-// put text inside the part with the given class
-function setText(box, className, text) {
-  box.querySelector("." + className).textContent = text;
-}
-
-// make a button run a function with its own values
-function onClick(button, action, a, b) {
-  button.onclick = function () {
-    action(a, b);
+// Explain: saves a new booking in the list and returns it.
+function addBooking(first, last) {
+  const booking = {
+    ref: makeRef(), name: first + " " + last, screening: chosenScreening,
+    movie: onAir[chosenScreening].title, time: onAir[chosenScreening].time,
+    seat: chosenSeat, type: seatClass(chosenSeat), student: studentRate,
+    price: totalPrice(), status: statActive
   };
+  bookings.push(booking);
+  return booking;
 }
 
-// show a message, kind is "error" or "success"
-function setMessage(id, text, kind) {
-  get(id).textContent = text;
-  get(id).className = kind;
+// Cancel does NOT delete: it only changes the status.
+function cancelByRef(ref) {
+  const booking = bookings.find(x => x.ref === ref);
+  booking.status = statCancelled;
+  return booking;
 }
 
-// the showing is the movie + the time, for example "GTA 6 6:25 PM"
-function getShowing() {
-  return movies[chosenMovie].title + " " + chosenTime;
+// DISPLAY (print to the page)
+// Explain: shows a message (error or success) in the given element, or clears it.
+function drawMessage(id, text, kind) {
+  document.getElementById(id).textContent = text;
+  document.getElementById(id).className = kind;
 }
 
-// a seat is taken if there is already a booking
-// with the same showing and the same seat
-function isTaken(showing, seat) {
-  for (var i = 0; i < bookings.length; i++) {
-    if (bookings[i].showing === showing && bookings[i].seat === seat) {
-      return true;
-    }
-  }
-  return false;
+// Creates one element with a class and text (text goes in with textContent).
+function makeEl(tag, className, text) {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = text || "";
+  return el;
 }
 
-
-// ----- steps -----
+// Explain: shows one step, hides the others, then redraws what that step needs.
 function showStep(n) {
-  for (var i = 1; i <= 4; i++) {
-    get("step" + i).style.display = (i === n) ? "block" : "none";
+  for (let i = setMovie; i <= seeInfo; i++) {
+    document.getElementById("step" + i).style.display = i === n ? "block" : "none";
   }
-  if (n === 1) { drawMovies(); }
-  if (n === 2) { drawSeats(); }
-  if (n === 3) { drawTickets(); }
-  if (n === 4) { drawSummary(); }
+  drawMessage("seatMessage", "", "");
+  drawMessage("detailsMessage", "", "");
+  if (n === setMovie) drawMovies();
+  if (n === chooseSeats) drawSeats();
+  if (n === selectTickets) drawTickets();
+  if (n === seeInfo) drawSummary();
   updateInfo();
   window.scrollTo(0, 0);
 }
 
-// the box with the movie details on top of steps 2, 3 and 4
+// Info box at the top of steps 2, 3 and 4 (built once, copied three times).
 function updateInfo() {
-  var movie = movies[chosenMovie];
-  var ids = ["info2", "info3", "info4"];
-
-  for (var i = 0; i < ids.length; i++) {
-    var box = get(ids[i]);
-    var info = copyTemplate("infoTemplate");
-    var thumb = info.querySelector(".thumb");
-    thumb.src = movie.poster;
-    thumb.alt = movie.title + " poster";
-    setText(info, "movieTitle", movie.title);
-    setText(info, "movieRating", movie.rating);
-    setText(info, "cinemaText", movie.cinema);
-    setText(info, "timeText", chosenTime === "" ? "-" : chosenTime);
-    setText(info, "seatText", chosenSeat === "" ? "-" : chosenSeat);
-    box.textContent = "";
-    box.appendChild(info);
-  }
+  const s = onAir[chosenScreening];
+  const thumb = makeEl("img", "thumb");
+  thumb.src = s.poster;
+  thumb.alt = s.title + " poster";
+  const top = makeEl("div", "info-top", s.title + " ");
+  top.append(makeEl("span", "badge", s.rating));
+  const grid = makeEl("div", "info-grid");
+  [["Cinema", s.cinema], ["Showtime", s.time], ["Seats", chosenSeat || "-"]].forEach(([label, value]) => {
+    const cell = makeEl("div", "");
+    cell.append(makeEl("b", "", label), makeEl("span", "", value));
+    grid.append(cell);
+  });
+  const details = makeEl("div", "");
+  details.append(top, grid);
+  const info = makeEl("div", "info");
+  info.append(thumb, details);
+  ["info2", "info3", "info4"].forEach(id => {
+    document.getElementById(id).textContent = "";
+    document.getElementById(id).append(info.cloneNode(true));
+  });
 }
 
-
-// ----- step 1 -----
+// Explain: step 1, one card per movie with a showtime button.
 function drawMovies() {
-  get("movieList").textContent = "";
-
-  for (var m = 0; m < movies.length; m++) {
-    var movie = movies[m];
-    var card = copyTemplate("movieTemplate");
-    var poster = card.querySelector(".poster-img");
-    poster.src = movie.poster;
-    poster.alt = movie.title + " poster";
-    setText(card, "movieTitle", movie.title);
-    setText(card, "movieRating", movie.rating);
-    setText(card, "cinemaText", "Today, " + movie.cinema);
-
-    for (var t = 0; t < movie.times.length; t++) {
-      var button = copyTemplate("timeTemplate");
-      setText(button, "timeText", movie.times[t]);
-      setText(button, "cinemaText", movie.cinema);
-      onClick(button, pickTime, m, t);
-      card.querySelector(".times").appendChild(button);
-    }
-
-    get("movieList").appendChild(card);
-  }
+  document.getElementById("movieList").textContent = "";
+  onAir.forEach((s, i) => {
+    const poster = makeEl("img", "poster-img");
+    poster.src = s.poster;
+    poster.alt = s.title + " poster";
+    const heading = makeEl("h3", "", s.title + " ");
+    heading.append(makeEl("span", "badge", s.rating));
+    const button = makeEl("button", "time-btn");
+    button.setAttribute("onclick", "chooseScreening(" + i + ")");
+    button.append(makeEl("b", "", s.time), makeEl("span", "", s.cinema));
+    const times = makeEl("div", "times");
+    times.append(button);
+    const body = makeEl("div", "");
+    body.append(heading, makeEl("p", "small-title", s.cinema), times);
+    const card = makeEl("div", "movie-card");
+    card.append(poster, body);
+    document.getElementById("movieList").append(card);
+  });
 }
 
-function pickTime(m, t) {
-  chosenMovie = m;
-  chosenTime = movies[m].times[t];
-  chosenSeat = "";
-  setMessage("seatMessage", "", "");
-  showStep(2);
-}
-
-
-// ----- step 2 -----
+// Seat map: all 40 seats, taken ones are marked.
 function drawSeats() {
-  get("screenName").textContent = movies[chosenMovie].cinema;
-  get("seatMap").textContent = "";
-
-  for (var r = 0; r < rows.length; r++) {
-    var rowBox = copyTemplate("rowTemplate");
-    setText(rowBox, "row-label", rows[r]);
-
-    for (var s = 1; s <= seatsPerRow; s++) {
-      var id = rows[r] + s;
-      var seat = copyTemplate("seatTemplate");
-      var taken = isTaken(getShowing(), id);
-
-      if (taken) {
-        seat.classList.add("taken");
-      } else if (id === chosenSeat) {
-        seat.classList.add("picked");
-      }
-      if (s === 5) {
-        seat.classList.add("aisle");
-      }
-
-      // screen readers: say which seat this is and whether it is free
-      seat.setAttribute("aria-label", "Seat " + id + (taken ? ", unavailable" : ""));
-      seat.title = id;
-
-      onClick(seat, pickSeat, id);
-      rowBox.appendChild(seat);
+  document.getElementById("screenName").textContent = onAir[chosenScreening].cinema;
+  document.getElementById("seatMap").textContent = "";
+  let rowBox = null;
+  let currentRow = "";
+  Object.entries(Seats).forEach(([id, type]) => {
+    if (id.charAt(0) !== currentRow) { // new row starts
+      currentRow = id.charAt(0);
+      rowBox = makeEl("div", "");
+      rowBox.append(makeEl("span", "row-label", currentRow));
+      document.getElementById("seatMap").append(rowBox);
     }
-
-    get("seatMap").appendChild(rowBox);
-  }
+    const seat = makeEl("button", "seat " + type.toLowerCase(), id);
+    seat.setAttribute("onclick", "pickSeat('" + id + "')");
+    if (isTaken(id)) seat.classList.add("taken");
+    else if (id === chosenSeat) seat.classList.add("picked");
+    seat.title = id + " · " + type + " · " + CURRENCY + RATES[type].toFixed(DECIMALS);
+    rowBox.append(seat);
+  });
 }
 
+// Prints price, discount and total into the three given elements.
+function drawPrices(priceId, discountId, totalId) {
+  document.getElementById(priceId).textContent = CURRENCY + basePrice().toFixed(DECIMALS);
+  document.getElementById(discountId).textContent = "−" + CURRENCY + discount().toFixed(DECIMALS);
+  document.getElementById(totalId).textContent = CURRENCY + totalPrice().toFixed(DECIMALS);
+}
+
+// Explain: step 3, shows the seat class, price, student discount and total.
+function drawTickets() {
+  document.getElementById("studentId").checked = studentRate;
+  document.getElementById("ticketType").textContent = seatClass(chosenSeat);
+  drawPrices("ticketPrice", "discount", "total3");
+}
+
+// Explain: step 4, shows the order summary above the details form.
+function drawSummary() {
+  document.getElementById("orderClass").textContent = seatClass(chosenSeat) + (studentRate ? " (student rate)" : "");
+  drawPrices("orderPrice", "orderDiscount", "orderTotal");
+}
+
+// Table is rebuilt from the bookings array every time.
+function drawBookings() {
+  document.getElementById("bookingList").textContent = "";
+  bookings.forEach(b => {
+    const row = makeEl("tr", b.status === statCancelled ? "cancelled" : "");
+    [b.ref, b.name, b.movie, b.time, b.seat, b.type + (b.student ? " (student)" : ""),
+      CURRENCY + b.price.toFixed(DECIMALS), b.status].forEach(text => row.append(makeEl("td", "", text)));
+    const cancel = makeEl("button", "cancel", "Cancel");
+    cancel.setAttribute("onclick", "cancelBooking('" + b.ref + "')");
+    cancel.disabled = b.status === statCancelled;
+    const actionCell = makeEl("td", "");
+    actionCell.append(cancel);
+    row.append(actionCell);
+    document.getElementById("bookingList").append(row);
+  });
+  document.getElementById("count").textContent = activeBookings().length;
+  document.getElementById("totalSales").textContent = CURRENCY + totalSales().toFixed(DECIMALS);
+  document.getElementById("bookingTable").style.display = bookings.length === 0 ? "none" : "table";
+  document.getElementById("emptyText").style.display = bookings.length === 0 ? "block" : "none";
+}
+
+// EVENT HANDLERS (called from onclick attributes in the HTML)
+// Explain: clicked a showtime. Remember the movie, reset the seat, go to step 2.
+function chooseScreening(index) {
+  chosenScreening = Number(index);
+  chosenSeat = "";
+  studentRate = false;
+  showStep(chooseSeats);
+}
+
+// Explain: clicked a seat. Refuse it if taken, otherwise remember it and redraw.
 function pickSeat(id) {
-  // refuse the booking if the seat is already taken
-  if (isTaken(getShowing(), id)) {
-    setMessage("seatMessage", "Seat " + id + " is already booked for " + getShowing() + ". Choose another seat.", "error");
+  if (isTaken(id)) {
+    drawMessage("seatMessage", "Seat " + id + " is already booked for this screening. Choose another seat.", "error");
     return;
   }
   chosenSeat = id;
-  setMessage("seatMessage", "", "");
+  drawMessage("seatMessage", "", "");
   drawSeats();
   updateInfo();
 }
 
+// Explain: "Select tickets" button. A seat must be chosen before going to step 3.
 function goTickets() {
-  if (chosenSeat === "") {
-    setMessage("seatMessage", "Please choose a seat first.", "error");
+  if (!chosenSeat) {
+    drawMessage("seatMessage", "Please choose a seat first.", "error");
     return;
   }
-  showStep(3);
+  showStep(selectTickets);
 }
 
-
-// ----- step 3 -----
-function pickClass(type) {
-  chosenClass = type;
+// Explain: student checkbox. Remember it and update the prices.
+function setStudentRate() {
+  studentRate = document.getElementById("studentId").checked;
   drawTickets();
 }
 
-function drawTickets() {
-  get("ticketList").textContent = "";
-
-  for (var type in rates) {
-    var row = copyTemplate("ticketTemplate");
-    setText(row, "typeText", type);
-    setText(row, "priceText", money(rates[type]));
-    setText(row, "feeText", money(bookingFee));
-
-    var radio = row.querySelector("input");
-    radio.checked = (type === chosenClass);
-    radio.setAttribute("aria-label", type + " ticket");
-    onClick(radio, pickClass, type);
-
-    get("ticketList").appendChild(row);
-  }
-
-  get("subtotal").textContent = money(rates[chosenClass]);
-  get("fee").textContent = money(bookingFee);
-  get("total3").textContent = money(rates[chosenClass] + bookingFee);
-}
-
-
-// ----- step 4 -----
-function drawSummary() {
-  get("orderClass").textContent = chosenClass;
-  get("orderPrice").textContent = money(rates[chosenClass]);
-  get("orderFee").textContent = money(bookingFee);
-  get("orderTotal").textContent = money(rates[chosenClass] + bookingFee);
-}
-
+// Explain: "Confirm booking" button. Validate, save, show a message, go back to step 1.
 function confirmBooking() {
-  var first = get("firstName").value.trim();
-  var last = get("lastName").value.trim();
-  var email = get("email").value.trim();
-  var mobile = get("mobile").value.trim();
-
-  if (first === "" || last === "") {
-    setMessage("detailsMessage", "Please enter your first and last name.", "error");
+  const first = document.getElementById("firstName").value.trim();
+  const last = document.getElementById("lastName").value.trim();
+  const error = validateBooking(first, last, document.getElementById("email").value.trim(), document.getElementById("mobile").value.trim());
+  if (error) {
+    drawMessage("detailsMessage", error, "error");
     return;
   }
-  // something@something.something, no spaces
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    setMessage("detailsMessage", "Please enter a valid email address.", "error");
-    return;
-  }
-  // digits, spaces, dashes, + and brackets; at least 7 digits
-  if (!/^[0-9+()\-\s]+$/.test(mobile) || mobile.replace(/\D/g, "").length < 7) {
-    setMessage("detailsMessage", "Please enter a valid mobile number.", "error");
-    return;
-  }
-
-  // check again before saving
-  if (isTaken(getShowing(), chosenSeat)) {
-    setMessage("detailsMessage", "Seat " + chosenSeat + " is already booked for " + getShowing() + ". Go back and choose another seat.", "error");
-    return;
-  }
-
-  bookings.push({
-    name: first + " " + last,
-    movie: movies[chosenMovie].title,
-    time: chosenTime,
-    showing: getShowing(),
-    seat: chosenSeat,
-    type: chosenClass,
-    price: rates[chosenClass] + bookingFee
-  });
-
-  setMessage("bookingMessage", "Booked seat " + chosenSeat + " for " + first + " " + last + " at " + getShowing() + ".", "success");
-  setMessage("detailsMessage", "", "");
-  get("firstName").value = "";
-  get("lastName").value = "";
-  get("email").value = "";
-  get("mobile").value = "";
+  const booking = addBooking(first, last);
+  drawMessage("bookingMessage", "Booked seat " + booking.seat + " for " + booking.name + ". Reference: " + booking.ref, "success");
+  ["firstName", "lastName", "email", "mobile"].forEach(id => { document.getElementById(id).value = ""; });
   chosenSeat = "";
-  chosenClass = "Regular";
-
-  showStep(1);
+  studentRate = false;
+  showStep(setMovie);
   drawBookings();
-  get("bookings").scrollIntoView();
+  document.getElementById("bookings").scrollIntoView();
 }
 
-
-// ----- bookings list -----
-function drawBookings() {
-  get("bookingList").textContent = "";
-  var total = 0;
-
-  for (var i = 0; i < bookings.length; i++) {
-    var b = bookings[i];
-    total += b.price;
-
-    var row = copyTemplate("bookingTemplate");
-    setText(row, "bName", b.name);
-    setText(row, "bMovie", b.movie);
-    setText(row, "bTime", b.time);
-    setText(row, "bSeat", b.seat);
-    setText(row, "bClass", b.type);
-    setText(row, "bPrice", money(b.price));
-    onClick(row.querySelector(".cancel"), cancelBooking, i);
-
-    get("bookingList").appendChild(row);
-  }
-
-  get("count").textContent = bookings.length;
-  get("totalSales").textContent = money(total);
-
-  var empty = bookings.length === 0;
-  get("bookingTable").style.display = empty ? "none" : "table";
-  get("emptyText").style.display = empty ? "block" : "none";
-}
-
-function cancelBooking(i) {
-  var b = bookings[i];
-  bookings.splice(i, 1);
-  setMessage("bookingMessage", "Cancelled seat " + b.seat + " for " + b.showing + ". It is free again.", "success");
+// Explain: "Cancel" button in the table. Mark it cancelled and free the seat.
+function cancelBooking(ref) {
+  const booking = cancelByRef(ref);
+  drawMessage("bookingMessage", "Cancelled " + booking.ref + ". Seat " + booking.seat + " is available again.", "success");
   drawBookings();
-
-  // if the seat map is open, refresh it so the freed seat shows as available
-  if (get("step2").style.display === "block") {
-    drawSeats();
-  }
+  if (document.getElementById("step2").style.display === "block") drawSeats();
 }
 
-
-// start
-showStep(1);
+// START
+document.getElementById("discountText").textContent = studentDiscount * PERCENT + "%";
+showStep(setMovie);
 drawBookings();

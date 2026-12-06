@@ -365,14 +365,14 @@ h2 { margin-top: 30px; }
 /* HTML: <button class="seat"> in seatTemplate - an available seat.
    Edit: width and height = seat size, margin = space between seats */
 .seat {
-  width: 26px;
-  height: 24px;
+  width: 36px;
+  height: 28px;
   margin: 2px;
   padding: 0;
   background: #efe6da;
   border: none;
   border-radius: 6px 6px 3px 3px;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: bold;
   line-height: 1;
   cursor: pointer;
@@ -477,6 +477,8 @@ input {
 /* HTML: <input type="radio" name="ticket"> - ticket choice circle (step 3).
    Stops it from being 100% wide like the other inputs */
 input[type="radio"] { width: auto; box-shadow: none; accent-color: #e3aa4a; }
+input[type="checkbox"] { width: auto; box-shadow: none; accent-color: #e3aa4a; }
+.student-option { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
 
 /* ==================== MESSAGES AND OTHERS ==================== */
 
