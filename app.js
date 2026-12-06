@@ -1,6 +1,7 @@
+// ADDED: "times" is now a list of showtimes per movie (replaced the old single "time")
 const onAir = [
-  { title: "GTA 6", rating: "R-18", cinema: "Cinema 1", poster: "GTA6.jpg", time: "6:25 PM"},
-  { title: "Red Dead Redemption II", rating: "R-18", cinema: "Cinema 2", poster: "RedDeadRedemptionII.jpg", time: "8:15 PM" }
+  { title: "GTA 6", rating: "R-18", cinema: "Cinema 1", poster: "GTA6.jpg", times: ["1:00 PM", "3:45 PM"] },
+  { title: "Red Dead Redemption II", rating: "R-18", cinema: "Cinema 2", poster: "RedDeadRedemptionII.jpg", times: ["2:00 PM", "5:00 PM", "8:15 PM"] }
 ];
 const Seats = {
   A1: "Premium", A2: "Premium", A3: "Premium", A4: "Premium",
@@ -34,6 +35,8 @@ const statCancelled = "Cancelled";
 const bookings = [];
 let chosenScreening = 0;
 let chosenSeat = "";
+// ADDED: remembers which showtime the user clicked
+let chosenTime = "";
 let studentRate = false;
 
 const seatClass = id => Seats[id];
@@ -42,7 +45,8 @@ const discount = () => studentRate ? basePrice() * studentDiscount : 0;
 const totalPrice = () => basePrice() - discount();
 const activeBookings = () => bookings.filter(b => b.status === statActive);
 const totalSales = () => activeBookings().reduce((sum, b) => sum + b.price, 0);
-const isTaken = seat => bookings.some(b => b.screening === chosenScreening && b.seat === seat && b.status === statActive);
+// CHANGED: a seat is only taken for the same movie AND the same showtime (added b.time === chosenTime)
+const isTaken = seat => bookings.some(b => b.screening === chosenScreening && b.time === chosenTime && b.seat === seat && b.status === statActive);
 const makeRef = () => REFERENCE + "-" + String(bookings.length + userCounts).padStart(usersDigits, "0");
 
 function validateBooking(first, last, email, mobile) {
@@ -56,7 +60,7 @@ function validateBooking(first, last, email, mobile) {
 function addBooking(first, last) {
   const booking = {
     ref: makeRef(), name: first + " " + last, screening: chosenScreening,
-    movie: onAir[chosenScreening].title, time: onAir[chosenScreening].time,
+    movie: onAir[chosenScreening].title, time: chosenTime, // CHANGED: saves the chosen showtime
     seat: chosenSeat, type: seatClass(chosenSeat), student: studentRate,
     price: totalPrice(), status: statActive
   };
@@ -104,7 +108,7 @@ function updateInfo() {
   const top = makeEl("div", "info-top", s.title + " ");
   top.append(makeEl("span", "badge", s.rating));
   const grid = makeEl("div", "info-grid");
-  [["Cinema", s.cinema], ["Showtime", s.time], ["Seats", chosenSeat || "-"]].forEach(([label, value]) => {
+  [["Cinema", s.cinema], ["Showtime", chosenTime || "-"] /* CHANGED: shows the chosen showtime */, ["Seats", chosenSeat || "-"]].forEach(([label, value]) => {
     const cell = makeEl("div", "");
     cell.append(makeEl("b", "", label), makeEl("span", "", value));
     grid.append(cell);
@@ -127,11 +131,14 @@ function drawMovies() {
     poster.alt = s.title + " poster";
     const heading = makeEl("h3", "", s.title + " ");
     heading.append(makeEl("span", "badge", s.rating));
-    const button = makeEl("button", "time-btn");
-    button.setAttribute("onclick", "chooseScreening(" + i + ")");
-    button.append(makeEl("b", "", s.time), makeEl("span", "", s.cinema));
+    // ADDED: loop that draws one time button for each showtime of the movie
     const times = makeEl("div", "times");
-    times.append(button);
+    s.times.forEach(t => {
+      const button = makeEl("button", "time-btn");
+      button.setAttribute("onclick", "chooseScreening(" + i + ", '" + t + "')");
+      button.append(makeEl("b", "", t), makeEl("span", "", s.cinema));
+      times.append(button);
+    });
     const body = makeEl("div", "");
     body.append(heading, makeEl("p", "small-title", s.cinema), times);
     const card = makeEl("div", "movie-card");
@@ -198,8 +205,10 @@ function drawBookings() {
   document.getElementById("emptyText").style.display = bookings.length === 0 ? "block" : "none";
 }
 
-function chooseScreening(index) {
+// CHANGED: now also receives the clicked showtime and saves it in chosenTime
+function chooseScreening(index, time) {
   chosenScreening = Number(index);
+  chosenTime = time;
   chosenSeat = "";
   studentRate = false;
   showStep(chooseSeats);
